@@ -223,6 +223,8 @@ set(lisbslic3r_sources
     GCode/GCodeProcessor.cpp
     GCode/GCodeProcessor.hpp
     GCode/ElegooGCodeProcessorHelper.cpp
+    GCode/InertiaAnalyzer.cpp
+    GCode/InertiaAnalyzer.hpp
     GCode.hpp
     GCode/PchipInterpolatorHelper.cpp
     GCode/PchipInterpolatorHelper.hpp
