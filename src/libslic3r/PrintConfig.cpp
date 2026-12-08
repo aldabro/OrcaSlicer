@@ -13170,7 +13170,7 @@ CLIMiscConfigDef::CLIMiscConfigDef()
     def->label = L("Export statistics");
     def->tooltip = L("Write the statistics of each sliced plate as JSON, as plate_N.statistics.json next to its G-code in the output "
                      "directory and inside the 3MF of --export-3mf: print time, filament and feature totals, and the same per layer "
-                     "and per object.");
+                     "and per object, with each object's center of mass and inertia tensor in the bed's frame and in its file's.");
     def->set_default_value(new ConfigOptionBool(false));
 
     def = this->add("debug", coInt);
