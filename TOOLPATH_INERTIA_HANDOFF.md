@@ -1,28 +1,57 @@
-# Toolpath Inertia / Toolpath OBJ Branch Handoff
+# Toolpath Inertia Analysis Branch Handoff
+
+## Correction Notice (read this first)
+An earlier version of this handoff incorrectly claimed the branch contained
+**two** user-facing features (`Export Toolpaths as OBJ` and
+`Export Toolpath Inertia Analysis`) and proposed splitting them into two PRs.
+
+That was wrong. `Export Toolpaths as OBJ` is a **pre-existing upstream
+OrcaSlicer feature**, not something authored on this branch:
+- It was added by maintainer `jun.zhang <jun.zhang@bambulab.com>` in commit
+  `9e990fc5c1` ("NEW: export toolpath to obj"), shipped in OrcaSlicer v2.3.2.
+- That commit was already an ancestor of this branch's very first commit —
+  confirmed via `git merge-base --is-ancestor 9e990fc5c1 <original-base>`.
+- Every commit on this branch was grepped for changes to
+  `export_toolpaths_to_obj` / the OBJ menu item; none exist.
+
+The confusion arose because the OBJ export menu item sits directly above the
+inertia export menu item in the `File -> Export` submenu, and the branch
+owner was still running OrcaSlicer 2.3.1 locally (pre-dating 2.3.2), so
+seeing OBJ export "for the first time" in a dev build looked like new work.
+See https://github.com/OrcaSlicer/OrcaSlicer/discussions/4532 for the
+original (unrelated) OBJ export feature request.
+
+**There is exactly one feature on this branch: toolpath inertia analysis**
+(plus the native preview-label plumbing it depends on). Do not reintroduce
+a "split into two PRs" plan based on OBJ export — there is nothing to split.
 
 ## Branch State
 - Repo: `C:\Users\aleks\Repositories\OrcaSlicer`
 - Branch: `feature/toolpath-inertia-analysis`
-- Branch is currently ahead of `origin/main` and pushed to `origin/feature/toolpath-inertia-analysis`
-- Worktree state at the time of this handoff: intended to be clean except for this file update
+- Remotes:
+  - `origin` -> `https://github.com/aldabro/OrcaSlicer` (your fork; its `main` has not moved and is not a useful rebase target)
+  - `upstream` -> `https://github.com/SoftFever/OrcaSlicer` (the real upstream project; added during the rebase described below)
+- **This branch has been rebased onto current `upstream/main`** (`d5dbd96dd6` at time of writing). It is 8 commits ahead of `upstream/main` and 0 behind.
+- `origin/feature/toolpath-inertia-analysis` still points at the **old, pre-rebase** history (1547 commits behind current local HEAD, since local history was rewritten by the rebase). It has **not** been force-pushed yet — do that deliberately, with the user's confirmation, when ready.
+- A safety branch `backup/toolpath-inertia-analysis-pre-rebase-20260814` preserves the exact pre-rebase state locally.
+- Worktree is clean.
 
-Recent branch commits, newest first:
-- `a802d1d752` `Refine inertia export reference frames`
-- `dbef2d5a2c` `Use native preview labels for inertia export`
-- `5357d0b0a6` `Improve inertia export JSON layout`
-- `7fcca1f2ef` `Fix single-object inertia fallback`
-- `558ce0ffed` `Fix unlabeled toolpath inertia export on Windows`
-- `df47553ce4` `wip: refactor inertia analysis toward per-object JSON export`
-- `2e687f6085` `feat: add prototype native toolpath inertia analysis`
+Current branch commits, newest first (hashes changed from any older handoff notes because of the rebase):
+- `71c0ad3db3` `Refresh toolpath inertia handoff notes`
+- `7c56c064cf` `Refine inertia export reference frames`
+- `2590e774a1` `Use native preview labels for inertia export`
+- `587804eda1` `Improve inertia export JSON layout`
+- `d5a5ef45a7` `Fix single-object inertia fallback`
+- `c5172b90bd` `Fix unlabeled toolpath inertia export on Windows`
+- `479d2cacd5` `wip: refactor inertia analysis toward per-object JSON export`
+- `12cc1fb0e8` `feat: add prototype native toolpath inertia analysis`
 
 ## What Is In This Branch
-This branch currently contains two user-facing export features:
-- `Export Toolpaths as OBJ`
+One user-facing feature:
 - `Export Toolpath Inertia Analysis`
 
-The user does not want to split them into separate PR branches yet, but the likely future PR plan is:
-- PR 1: OBJ export feature
-- PR 2: inertia export feature plus the native preview label plumbing it depends on
+(`Export Toolpaths as OBJ` also appears in the same menu but is pre-existing
+upstream code — see the Correction Notice above.)
 
 ## Files Changed On This Branch
 - [TOOLPATH_INERTIA_HANDOFF.md](C:/Users/aleks/Repositories/OrcaSlicer/TOOLPATH_INERTIA_HANDOFF.md)
@@ -37,8 +66,13 @@ The user does not want to split them into separate PR branches yet, but the like
 - [src/slic3r/GUI/Plater.cpp](C:/Users/aleks/Repositories/OrcaSlicer/src/slic3r/GUI/Plater.cpp)
 - [src/slic3r/GUI/Plater.hpp](C:/Users/aleks/Repositories/OrcaSlicer/src/slic3r/GUI/Plater.hpp)
 
+All of the above are genuinely touched by this branch's own commits (verified
+by diffing each commit individually against its parent).
+
 ## Current User-Facing Status
-The inertia export feature is working from the GUI on the current Windows build.
+The inertia export feature is working from the GUI on the current Windows
+build, after the rebase onto current upstream and the dependency rebuild
+described below.
 
 Current menu entry:
 - `File -> Export -> Export Toolpath Inertia Analysis`
@@ -49,10 +83,14 @@ Current output:
 - named inertia tensor entries
 - timestamped export metadata
 
-The OBJ export feature is also present on the branch, but this handoff focuses mainly on the inertia side because that received the most recent work.
+A real export from this build was manually checked by the user:
+[02_new_cabels.toolpath_inertia.json](C:/Users/aleks/Downloads/02_new_cabels.toolpath_inertia.json)
+— a single asymmetric part, useful as a starting point for a CAD cross-check
+(see Recommended Next Steps).
 
 ## Build / Environment Notes
-This branch has been actively built on Windows.
+This branch has been actively built on Windows, including a full rebuild
+after rebasing onto current upstream `main`.
 
 Known working binary:
 - [orca-slicer.exe](C:/Users/aleks/Repositories/OrcaSlicer/build/src/Release/orca-slicer.exe)
@@ -60,11 +98,43 @@ Known working binary:
 Typical build command used on this machine:
 ```powershell
 $env:CMAKE_POLICY_VERSION_MINIMUM='3.5'
-cmake --build build --config Release --target OrcaSlicer -- /m:1
+cmake --build build --config Release --target OrcaSlicer -- /m:4
 ```
+Use the PowerShell tool for build commands, not Git Bash — Git Bash (MSYS)
+mangles leading-slash flags like `/m:4` into path-like garbage.
 
 Common Windows gotcha:
 - If build fails with `LNK1104` for `OrcaSlicer.dll`, Orca is still running. Close the app and rebuild.
+
+### Dependency versions after the rebase
+Rebasing onto current upstream picked up real dependency bumps that required
+rebuilding `deps/build`, not just the app:
+- **Eigen** is now a required CMake package pinned to **5.0.1** (previously
+  implicit/bundled). Build via `deps/build`'s `deps` target if
+  `Eigen3Config.cmake` isn't found.
+- **wxWidgets** bumped **3.1 -> 3.3.2** (`GIT_TAG v3.3.2` in
+  `deps/wxWidgets/wxWidgets.cmake`).
+
+If you ever see a wxWidgets build fail with
+`error C1189: "wxUSE_COMPILER_TLS must be defined..."`, it means the deps
+install prefix (`deps/build/OrcaSlicer_dep/usr/local`) still has **stale 3.1
+headers/libs** (named `wxbase31u*`, `wxmsw31u*`) left over from before a
+wxWidgets version bump — the fresh 3.3.2 build picks them up via shared
+include paths and gets a header/setup.h mismatch. Fix: delete
+`usr/local/include/wx`, `usr/local/include/msvc/wx`,
+`usr/local/lib/vc_x64_lib/wx*.lib`, and `usr/local/bin/wxrc.exe`, then
+rebuild the `deps` target.
+
+If wxWidgets fails on the WebView2 SDK (unknown `ICoreWebView2_*` types),
+check `deps/build/dep_wxWidgets-prefix/src/dep_wxWidgets-build/CMakeCache.txt`
+for a stale `WEBVIEW2_PACKAGE_DIR` pointing at an old SDK version — this
+happens when the wxWidgets **build tree** (not just the install prefix) is
+left over from an earlier partial/failed configure. Fix: delete
+`dep_wxWidgets-prefix/src/dep_wxWidgets-build` and
+`dep_wxWidgets-prefix/src/dep_wxWidgets-stamp` (keep the `dep_wxWidgets`
+source checkout), then run a full `cmake ..` reconfigure in `deps/build`
+(no explicit `-G`/`-A` — let it reuse the cached generator) before rebuilding
+the `deps` target again.
 
 ## High-Level Inertia Architecture
 The current implementation uses Orca's native preview data:
@@ -75,6 +145,10 @@ This is the correct path. The feature does not reparse exported G-code text exte
 Core analyzer:
 - [InertiaAnalyzer.hpp](C:/Users/aleks/Repositories/OrcaSlicer/src/libslic3r/GCode/InertiaAnalyzer.hpp)
 - [InertiaAnalyzer.cpp](C:/Users/aleks/Repositories/OrcaSlicer/src/libslic3r/GCode/InertiaAnalyzer.cpp)
+
+The core function `analyze_gcode_inertia_by_object()` takes a
+`GCodeProcessorResult` + `Print` directly and doesn't touch the GUI — this
+is the natural seam for a Catch2 unit test (see Recommended Next Steps).
 
 GUI/export entry points:
 - [GUI_Preview.cpp](C:/Users/aleks/Repositories/OrcaSlicer/src/slic3r/GUI/GUI_Preview.cpp)
@@ -97,6 +171,13 @@ Current fix:
 Important detail:
 - the analyzer no longer depends on geometry-based object assignment
 - the geometry fallback was removed again once native labels worked
+
+Note from the rebase: upstream independently removed a `is_BBL_Printer()`
+gate on `result->label_object_enabled` around the same code this feature
+touches (label_object_enabled should reflect `exclude_object` for every
+printer, not just BBL printers). The rebase conflict was resolved in favor
+of upstream's fix, which already included the null-check this branch had
+separately added.
 
 ### 2. Volume / mass overcounting bug was fixed
 This was an important late-stage bug.
@@ -186,7 +267,7 @@ Named inertia components:
 ## What Has Been Verified With The User
 
 ### Verified working
-- feature builds on Windows
+- feature builds on Windows, including after the rebase onto current upstream and the deps rebuild
 - menu wiring works
 - export produces JSON successfully
 - missing-label problem was solved by native preview labels
@@ -203,6 +284,7 @@ User manually checked:
 - multiple different objects
 - three cubes
 - rotated instances
+- one real asymmetric part (`02_new_cabels.stl`), export saved to Downloads
 
 ## Known Remaining Caveats
 
@@ -222,6 +304,7 @@ Cube tests were good, but cubes are symmetric.
 A better future validation target is a clearly asymmetric model, for example:
 - Stanford bunny
 - off-center asymmetric mechanical part
+- the `02_new_cabels.stl` part already exported once, cross-checked against a CAD tool's mass-properties report
 
 ### 3. `instance_id` is now user-friendlier, but still deserves one final sanity pass
 The current export uses:
@@ -238,10 +321,10 @@ Current strings are much better than before, but if someone wants to polish nami
 ## Recommended Next Steps
 
 ### Highest-value validation tasks
-1. Validate source-frame reconstruction on a clearly asymmetric rotated part
+1. Validate source-frame reconstruction on a clearly asymmetric rotated part — cross-check `about_source_origin` / `center_of_mass_in_source_frame_mm` against a CAD tool's own mass-properties report for the same part (e.g. FreeCAD, SolidWorks)
 2. Sanity-check `instance_id` on a few more plate layouts
-3. Compare `about_source_origin` against CAD on one or two more controlled models
-4. Confirm multi-material density handling with a real multi-material test case
+3. Confirm multi-material density handling with a real multi-material test case
+4. Add a Catch2 unit test hitting `analyze_gcode_inertia_by_object()` directly (it takes `GCodeProcessorResult` + `Print`, no GUI needed) against a small model with an analytically known mass/inertia tensor
 
 ### Potential cleanup / polish
 1. Revisit wording in `reference_frames`
@@ -249,19 +332,20 @@ Current strings are much better than before, but if someone wants to polish nami
 3. Decide whether to add explicit `mass_g` as a convenience field
 4. Consider whether to expose both raw/internal and user-facing IDs if needed
 
-### Likely later PR split
-When the user is ready:
-1. split `Export Toolpaths as OBJ` into its own PR branch
-2. keep inertia export plus native preview label plumbing in a second PR branch
+### Before opening the PR
+1. Sync `origin/feature/toolpath-inertia-analysis` with the rebased local history (force-push, with explicit user confirmation first, since it rewrites branch history that's already on the remote)
+2. Open a single PR against `SoftFever/OrcaSlicer:main` — there is only one feature here, no split needed (see Correction Notice)
+3. Fill in the repo's PR template (`.github/pull_request_template.md`): description, screenshots of the export flow, and a description of tests performed
 
 ## Important Non-Goals / Things Not To Reintroduce
 - Do not reintroduce geometry-based object assignment as the primary solution
 - Do not add hidden correction factors to make cube results match CAD
 - Do not revert back to plain `nlohmann::json` if preserving field order matters
+- Do not reintroduce the "split into two PRs" plan based on `Export Toolpaths as OBJ` — that feature predates this branch and isn't part of it (see Correction Notice)
 
 ## Recommended Starting Point For The Next Agent
-1. Read this handoff
+1. Read this handoff, especially the Correction Notice
 2. Read [InertiaAnalyzer.cpp](C:/Users/aleks/Repositories/OrcaSlicer/src/libslic3r/GCode/InertiaAnalyzer.cpp)
 3. Read [GCode.cpp](C:/Users/aleks/Repositories/OrcaSlicer/src/libslic3r/GCode.cpp) around the preview label emission
-4. Re-export one asymmetric rotated test part before changing math again
+4. Re-export one asymmetric rotated test part before changing math again — `02_new_cabels.stl` is a good candidate and already has one export on file
 5. Keep the current no-correction-factor principle intact
